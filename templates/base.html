@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}PhoneScope{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head><body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="{{ url_for('index') }}"><i></i>PhoneScope</a>
+  <nav>
+    <a href="{{ url_for('index') }}">Check a phone</a>
+    {% if session.admin %}<a href="{{ url_for('admin') }}">Dashboard</a><a href="{{ url_for('admin_password') }}">Password</a>
+      <form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="_csrf" value="{{ csrf() }}"><button class="btn ghost small">Log out</button></form>
+    {% else %}<a href="{{ url_for('admin_login') }}">Admin login</a>{% endif %}
+  </nav></div></header>
+<main class="wrap">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+<footer>PhoneScope · Professional Practices project</footer>
+</body></html>

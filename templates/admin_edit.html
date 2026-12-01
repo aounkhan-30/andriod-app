@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit record · PhoneScope{% endblock %}
+{% block body %}
+<h1 style="font-size:2rem;margin-top:32px">Edit record #{{ s.id }}</h1>
+<form method="post" class="card" style="margin-bottom:20px">
+  <input type="hidden" name="_csrf" value="{{ csrf() }}">
+  <div class="formgrid">
+    {% for key, label in [('brand','Brand'),('model','Model'),('android','Android version'),('imei','IMEI'),('ram_gb','RAM (GB)'),('storage_gb','Storage (GB)'),('age_years','Age (years)'),('battery_level','Battery level (%)'),('battery_health_pct','Battery health (%)'),('cycle_count','Charge cycles'),('final_price','Final price (Rs)')] %}
+    <div class="row"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ s[key] if s[key] is not none else '' }}"></div>
+    {% endfor %}
+    <div class="row"><label for="pta_status">PTA status</label>
+      <select id="pta_status" name="pta_status">{% for v, l in [('unknown','Not checked'),('approved','Approved'),('not_approved','Not approved')] %}<option value="{{ v }}" {{ 'selected' if s.pta_status==v }}>{{ l }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row"><label for="notes">Notes</label><textarea id="notes" name="notes" rows="3">{{ s.notes }}</textarea></div>
+  <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="reprice" value="1" style="width:auto"> Recalculate the price with the ML model after saving (replaces the final price above)</label></div>
+  <div class="actions"><button class="btn">Save changes</button><a class="btn ghost" href="{{ url_for('admin') }}">Back</a></div>
+</form>
+<form method="post" action="{{ url_for('admin_delete', sid=s.id) }}" onsubmit="return confirm('Delete this record permanently?')" style="margin-bottom:48px">
+  <input type="hidden" name="_csrf" value="{{ csrf() }}"><button class="btn danger small">Delete record</button>
+</form>
+{% endblock %}

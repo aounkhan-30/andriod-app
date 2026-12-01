@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ s.brand }} {{ s.model }} · PhoneScope{% endblock %}
+{% block body %}
+{% set bh = s.battery_health_pct %}
+{% set tone = 'var(--muted)' if bh is none else ('var(--ok)' if bh >= 85 else ('var(--warn)' if bh >= 75 else 'var(--bad)')) %}
+<div class="rhead">
+  <div>
+    <h1 style="font-size:2.2rem;margin-bottom:.2em">{{ s.brand }} {{ s.model }}</h1>
+    <p>Scanned {{ s.created_at.replace('T',' ') }} · Serial <span class="mono">{{ s.serial }}</span></p>
+  </div>
+  <span class="grade {{ s.grade }}">Condition grade {{ s.grade }}</span>
+</div>
+
+<div class="grid">
+  <section class="card price">
+    <p>Estimated used price</p>
+    <div class="big">{{ s.final_price|pkr }}</div>
+    <p>Likely range {{ s.price_low|pkr }} to {{ s.price_high|pkr }}</p>
+    <small>Source: {{ s.price_source }}. {% if s.pta_status == 'unknown' %}Assumes the phone is PTA approved until you record the PTA result.{% elif s.pta_status == 'not_approved' %}Lowered because the phone is not PTA approved.{% else %}PTA approved.{% endif %}</small>
+  </section>
+
+  <section class="card battery">
+    <h2>Battery</h2>
+    <div class="gauge">
+      <div class="ring" role="img" aria-label="Battery health {{ bh if bh is not none else 'not available' }}">
+        <svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="60" fill="none" stroke="#e7ece9" stroke-width="13"/>
+        {% if bh is not none %}<circle cx="75" cy="75" r="60" fill="none" stroke="{{ tone }}" stroke-width="13" stroke-linecap="round" stroke-dasharray="{{ (bh/100*377)|round(1) }} 377"/>{% endif %}</svg>
+        <div class="v"><b>{{ (bh ~ '%') if bh is not none else 'N/A' }}</b><span>health</span></div>
+      </div>
+      <dl>
+        <dt>Charge cycles</dt><dd>{{ s.cycle_count if s.cycle_count is not none else 'Not available' }}</dd>
+        <dt>Condition</dt><dd>{{ s.battery_condition }}</dd>
+        <dt>Temperature</dt><dd>{{ s.battery_temp }} °C</dd>
+        <dt>Charge now</dt><dd>{{ s.battery_level }}% · {{ s.battery_status }}</dd>
+      </dl>
+    </div>
+    <p class="note">
+      {% if s.battery_health_src == 'measured' %}Health is measured from the battery's full capacity against its design capacity.
+      {% elif s.battery_health_src == 'estimated from cycles' %}This phone does not report capacity, so health is estimated from the cycle count.
+      {% else %}This phone does not share battery capacity or cycle data over ADB. Many phones block it.{% endif %}
+    </p>
+  </section>
+
+  <section class="card specs">
+    <h2>Phone details</h2>
+    <dl>
+      <dt>Memory</dt><dd>{{ s.ram_gb }} GB RAM</dd>
+      <dt>Storage</dt><dd>{{ s.storage_gb }} GB</dd>
+      <dt>Android</dt><dd>{{ s.android }}</dd>
+      <dt>Screen</dt><dd>{{ s.screen }}</dd>
+      <dt>Approx. age</dt><dd>{{ s.age_years }} years</dd>
+    </dl>
+  </section>
+
+  <section class="card pta" id="pta">
+    <h2>PTA check
+      {% if s.pta_status == 'approved' %}<span class="status ok">Approved</span>
+      {% elif s.pta_status == 'not_approved' %}<span class="status bad">Not approved</span>
+      {% else %}<span class="status unk">Not checked yet</span>{% endif %}</h2>
+    <form method="post" action="{{ url_for('set_imei', token=s.token) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf() }}">
+      <label for="imei">IMEI {% if s.imei %}{% if s.imei_valid %}(valid format){% else %}(not valid){% endif %}{% else %}(the phone did not share it, so type it in){% endif %}</label>
+      <div class="field"><input id="imei" name="imei" class="mono" inputmode="numeric" maxlength="20" value="{{ s.imei or '' }}" placeholder="15 digits. Dial *#06# on the phone"><button class="btn ghost">Save IMEI</button></div>
+    </form>
+    <ol>
+      <li>Check the IMEI on the official PTA site, or send it by SMS to 8484.</li>
+      <li>Come back here and record the result.</li>
+    </ol>
+    <div class="actions">
+      <a class="btn" href="https://dvs.pta.gov.pk/" target="_blank" rel="noopener">Open PTA check site</a>
+      <button class="btn ghost" type="button" onclick="navigator.clipboard.writeText(document.getElementById('imei').value);this.textContent='Copied'">Copy IMEI</button>
+    </div>
+    <form method="post" action="{{ url_for('set_pta', token=s.token) }}" class="actions">
+      <input type="hidden" name="_csrf" value="{{ csrf() }}">
+      <span style="align-self:center;color:var(--muted)">PTA says:</span>
+      <button class="btn small" name="status" value="approved">Approved</button>
+      <button class="btn small danger" name="status" value="not_approved">Not approved</button>
+    </form>
+    <p class="note">The PTA site asks for a captcha, so a program cannot check it for you. This is why the result is recorded by hand.</p>
+  </section>
+</div>
+<div class="actions" style="margin-bottom:48px"><button class="btn ghost" onclick="print()">Print report</button><a class="btn" href="{{ url_for('index') }}">Scan another phone</a></div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · PhoneScope{% endblock %}
+{% block body %}
+<h1 style="font-size:2rem;margin-top:32px">Dashboard</h1>
+<div class="tiles">
+  <div class="card tile"><div class="n">{{ st.n }}</div><span>Phones checked today</span></div>
+  <div class="card tile"><div class="n">{{ st.bad }}</div><span>Not PTA approved today</span></div>
+  <div class="card tile"><div class="n">{{ st.avg|pkr if st.n else '-' }}</div><span>Average price today</span></div>
+  <div class="card tile"><div class="n">{{ total }}</div><span>Phones checked in total</span></div>
+</div>
+<form class="toolbar" method="get">
+  <input name="q" value="{{ q }}" placeholder="Search brand, model, IMEI or serial">
+  <input type="date" name="day" value="{{ day }}" aria-label="Filter by date">
+  <button class="btn">Filter</button>
+  <a class="btn ghost" href="{{ url_for('admin', day=today) }}">Today only</a>
+  <a class="btn ghost" href="{{ url_for('admin') }}">Show all</a>
+</form>
+<div class="tablewrap">
+{% if rows %}
+<table><thead><tr><th>Time</th><th>Phone</th><th>IMEI</th><th>PTA</th><th>Battery</th><th>Cycles</th><th>Price</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr>
+  <td>{{ r.created_at.replace('T',' ') }}</td><td><b>{{ r.brand }}</b> {{ r.model }}</td><td class="mono">{{ r.imei or '-' }}</td>
+  <td><span class="status {{ 'ok' if r.pta_status=='approved' else 'bad' if r.pta_status=='not_approved' else 'unk' }}">{{ {'approved':'Approved','not_approved':'Not approved'}.get(r.pta_status,'Unchecked') }}</span></td>
+  <td>{{ (r.battery_health_pct ~ '%') if r.battery_health_pct is not none else '-' }}</td><td>{{ r.cycle_count if r.cycle_count is not none else '-' }}</td>
+  <td>{{ r.final_price|pkr }}</td>
+  <td style="display:flex;gap:8px"><a class="btn small ghost" href="{{ url_for('report', token=r.token) }}">View</a><a class="btn small" href="{{ url_for('admin_edit', sid=r.id) }}">Edit</a></td>
+</tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">No phones found. Scan a phone from the Check a phone page and it will appear here.</div>{% endif %}
+</div>
+{% endblock %}

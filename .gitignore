@@ -1,4 +1,5 @@
 __pycache__/
-venv/
-.env
-phonescope.db
+*.db
+mlruns/
+ml/model.joblib
+.venv/
